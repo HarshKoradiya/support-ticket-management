@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model roles {
+  id    Int        @id @default(autoincrement())
+  name  roles_name
+  users users[]
+}
+
+model ticket_comments {
+  id                                     Int       @id @default(autoincrement())
+  ticket_id                              Int?
+  user_id                                Int?
+  comment                                String    @db.Text
+  created_at                             DateTime? @default(now()) @db.Timestamp(0)
+  users_ticket_comments_ticket_idTousers users?    @relation("ticket_comments_ticket_idTousers", fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "TC_USERS")
+  users_ticket_comments_user_idTousers   users?    @relation("ticket_comments_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "TU_USERS")
+
+  @@index([ticket_id], map: "TC_USERS")
+  @@index([user_id], map: "TU_USERS")
+}
+
+model ticket_status_logs {
+  id                    Int                           @id @default(autoincrement())
+  ticket_id             Int?
+  old_status            ticket_status_logs_old_status
+  new_status            ticket_status_logs_new_status
+  changed_by            Int?
+  canged_at             DateTime?                     @db.Timestamp(0)
+  ticket_status_logscol String?                       @default("CURRENT_TIMESTAMP") @db.VarChar(45)
+  tickets               tickets?                      @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "TSL_TICKET")
+  users                 users?                        @relation(fields: [changed_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "TSL_USER")
+
+  @@index([ticket_id], map: "TSL_TICKET")
+  @@index([changed_by], map: "TSL_USER")
+}
+
+model tickets {
+  id                               Int                  @id @default(autoincrement())
+  title                            String               @db.VarChar(255)
+  description                      String               @db.Text
+  status                           tickets_status?      @default(OPEN)
+  priority                         tickets_priority?    @default(MEDIUM)
+  created_at                       DateTime?            @default(now()) @db.Timestamp(0)
+  created_by                       Int
+  assigned_to                      Int?
+  ticket_status_logs               ticket_status_logs[]
+  users_tickets_assigned_toTousers users?               @relation("tickets_assigned_toTousers", fields: [assigned_to], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "TICKETSASSIGN_USER")
+  users_tickets_created_byTousers  users                @relation("tickets_created_byTousers", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "TICKETS_USER")
+
+  @@index([assigned_to], map: "TICKETSASSIGN_USER")
+  @@index([created_by], map: "TICKETS_USER")
+}
+
+model users {
+  id                                               Int                  @id @default(autoincrement())
+  name                                             String               @db.VarChar(255)
+  email                                            String               @db.VarChar(255)
+  password                                         String               @db.VarChar(1000)
+  role_id                                          Int
+  created_at                                       DateTime?            @default(now()) @db.Timestamp(0)
+  ticket_comments_ticket_comments_ticket_idTousers ticket_comments[]    @relation("ticket_comments_ticket_idTousers")
+  ticket_comments_ticket_comments_user_idTousers   ticket_comments[]    @relation("ticket_comments_user_idTousers")
+  ticket_status_logs                               ticket_status_logs[]
+  tickets_tickets_assigned_toTousers               tickets[]            @relation("tickets_assigned_toTousers")
+  tickets_tickets_created_byTousers                tickets[]            @relation("tickets_created_byTousers")
+  roles                                            roles                @relation(fields: [role_id], references: [id], onUpdate: Restrict, map: "ROLE_USER")
+
+  @@index([role_id], map: "ROLE_USER")
+}
+
+enum roles_name {
+  MANAGER
+  SUPPORT
+  USER
+}
+
+enum ticket_status_logs_old_status {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum tickets_status {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ticket_status_logs_new_status {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum tickets_priority {
+  LOW
+  MEDIUM
+  HIGH
+}
